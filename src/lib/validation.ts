@@ -28,9 +28,9 @@ export function email(value: unknown) {
   return result;
 }
 export function username(value: unknown) {
-  if (typeof value !== "string" || !/^[A-Za-z0-9_-]{1,32}$/.test(value))
+  if (typeof value !== "string" || !/^[A-Za-z]{1,32}$/.test(value))
     throw new InputError(
-      "Use 1–32 letters, numbers, underscores, or hyphens, without spaces.",
+      "Use 1–32 letters only, without spaces, numbers, or punctuation.",
     );
   return value;
 }
@@ -45,4 +45,9 @@ export function checkOrigin(origin: string | null, site: string) {
       "This request must come from the AMERICAN CATALOG website.",
       403,
     );
+}
+
+export const DESCRIPTION_LIMIT = 30;
+export function photoDescription(value: unknown) {
+  return text(value, "Description", DESCRIPTION_LIMIT);
 }

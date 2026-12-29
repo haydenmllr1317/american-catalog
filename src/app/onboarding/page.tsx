@@ -26,10 +26,10 @@ export default async function Onboarding() {
             required
             maxLength={32}
             autoComplete="username"
-            pattern="[A-Za-z0-9_\-]+"
+            pattern="[A-Za-z]+"
           />
           <p className="field-help">
-            Letters, numbers, underscores, or hyphens, without spaces.
+            Letters only, without spaces, numbers, or punctuation.
           </p>
           <label>
             <input type="checkbox" name="acknowledged" required /> I understand

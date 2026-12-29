@@ -11,7 +11,7 @@ import {
   InputError,
   checkOrigin,
   email,
-  text,
+  photoDescription,
   username,
   uuid,
 } from "../../../lib/validation";
@@ -221,7 +221,7 @@ async function handle(request: NextRequest, context: Context) {
         return NextResponse.json({ redirect: "/?removed=1" });
       }
       const date = photoDate(input.photoDate),
-        description = text(input.description, "Description", 20000);
+        description = photoDescription(input.description);
       if (existing && existing.photo_date.slice(0, 4) !== date.slice(0, 4))
         throw new InputError(
           "Published photographs cannot move to another year.",

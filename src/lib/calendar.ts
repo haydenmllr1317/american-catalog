@@ -52,9 +52,5 @@ export function monthPages(groups: MonthCount[], target = 10): MonthCount[][] {
   return pages;
 }
 export function monthLabel(month: string) {
-  return new Intl.DateTimeFormat("en", {
-    month: "long",
-    year: "numeric",
-    timeZone: "UTC",
-  }).format(new Date(month + "-01T12:00:00Z"));
+  return `${month.slice(5, 7)}/${month.slice(2, 4)}`;
 }

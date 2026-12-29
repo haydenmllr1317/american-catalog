@@ -1,9 +1,11 @@
-import Link from "next/link";
+import EntryActions from "../components/entry-actions";
+import Masthead from "../components/masthead";
 import Header from "../components/header";
 import Filter from "../components/filter";
 import Photograph from "../components/photo";
 import ActionForm from "../components/action-form";
-import { userBackend, viewer } from "../lib/backend";
+import { publicationSlots } from "../lib/publication-slots";
+import { adminBackend, userBackend, viewer } from "../lib/backend";
 import { configured } from "../lib/public-config";
 import { UUID } from "../lib/validation";
 import { monthPages, monthLabel, type MonthCount } from "../lib/calendar";
@@ -27,20 +29,17 @@ export default async function Home({
   if (!actor?.verified || actor.profile?.status !== "active")
     return (
       <main className="catalog-entrance">
-        <h1>
-          <Link
-            href={
-              actor?.verified && actor.profile?.status === "invited"
-                ? "/onboarding"
-                : "/sign-in"
-            }
-          >
-            AMERICAN CATALOG
-          </Link>
-        </h1>
+        <Masthead
+          href={
+            actor?.verified && actor.profile?.status === "invited"
+              ? "/onboarding"
+              : "/sign-in"
+          }
+        />
       </main>
     );
   const entries: Submission[] = [];
+  let slots = new Map<string, number>();
   let contributors: Contributor[] = [],
     pages: MonthCount[][] = [],
     unavailable = !configured;
@@ -97,6 +96,18 @@ export default async function Home({
       }
     }
   }
+  // The member and RLS checks above establish which visible entries may be read.
+  // Only their slot numbers are fetched server-side; the private ledger stays private.
+  if (!unavailable && entries.length) {
+    try {
+      slots = await publicationSlots(
+        adminBackend(),
+        entries.map((entry) => entry.id),
+      );
+    } catch {
+      unavailable = true;
+    }
+  }
   const href = (n: number) =>
     `/?${new URLSearchParams({ ...(filter ? { contributor: filter } : {}), page: String(n) })}`;
   return (
@@ -129,7 +140,30 @@ export default async function Home({
         <p className="empty">No photographs on this page.</p>
       ) : (
         entries.map((entry, i) => (
-          <section className="entry" key={entry.id}>
+          <EntryActions
+            key={entry.id}
+            className="entry"
+            enabled={Boolean(
+              actor?.verified &&
+              actor.profile?.status === "active" &&
+              (entry.contributor_id === actor.id ||
+                actor.profile.role === "admin"),
+            )}
+            actions={
+              <div className="paper-controls">
+                {entry.contributor_id === actor?.id && (
+                  <a href={`/submissions/${entry.id}/edit`}>Edit</a>
+                )}
+                <ActionForm
+                  endpoint={`/api/submissions/${entry.id}`}
+                  method="DELETE"
+                  label="Delete"
+                  confirm="Delete this photograph? Its annual allowance will not be restored."
+                  inline
+                />
+              </div>
+            }
+          >
             {i === 0 ||
             entries[i - 1].photo_date.slice(0, 7) !==
               entry.photo_date.slice(0, 7) ? (
@@ -137,24 +171,12 @@ export default async function Home({
                 {monthLabel(entry.photo_date.slice(0, 7))}
               </h2>
             ) : null}
-            <Photograph entry={entry} first={i === 0} />
-            {actor?.profile?.status === "active" &&
-              (entry.contributor_id === actor.id ||
-                actor.profile.role === "admin") && (
-                <div className="paper-controls">
-                  {entry.contributor_id === actor.id && (
-                    <a href={`/submissions/${entry.id}/edit`}>Edit</a>
-                  )}
-                  <ActionForm
-                    endpoint={`/api/submissions/${entry.id}`}
-                    method="DELETE"
-                    label="Delete"
-                    confirm="Delete this photograph? Its annual allowance will not be restored."
-                    inline
-                  />
-                </div>
-              )}
-          </section>
+            <Photograph
+              entry={entry}
+              first={i === 0}
+              publicationSlot={slots.get(entry.id)}
+            />
+          </EntryActions>
         ))
       )}
       {!unavailable && (page > 1 || page < pages.length) && (

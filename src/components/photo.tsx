@@ -4,9 +4,11 @@ import type { Submission } from "../lib/types";
 export default function Photograph({
   entry,
   first = false,
+  publicationSlot,
 }: {
   entry: Submission;
   first?: boolean;
+  publicationSlot?: number;
 }) {
   return (
     <figure className="photograph">
@@ -40,6 +42,7 @@ export default function Photograph({
             }).format(new Date(entry.photo_date + "T12:00:00Z"))}
           </time>{" "}
           · {entry.contributor.username}
+          {publicationSlot !== undefined && `, ${publicationSlot}`}
         </p>
         <p className="photo-description">{entry.description}</p>
       </figcaption>

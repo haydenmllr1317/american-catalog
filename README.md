@@ -87,4 +87,26 @@ Local checks cover duplicate usernames, verified invitations and acknowledgement
 The live Catalog migration and both buckets have now been verified in the shared project. The first administrator membership was prepared for the existing verified account without sending email. An isolated Chrome session successfully followed a Supabase-generated link through the Catalog callback to the username/onboarding form, then signed out without submitting onboarding choices. This verifies the callback and session, not email delivery. Public signups were still enabled at the time of this check and must be disabled in the shared Auth settings. Still pending: owner completion of onboarding, real uploads and signed Storage token behavior, authenticated image delivery, quota races across multiple Postgres connections, moderation/cleanup in the hosted project, and Vercel deployment. PGlite tests validate actual SQL permissions but do not reproduce Supabase Auth or Storage services. Do not treat local tests as proof of external deployment.
 
 ## Navigation and private access
-Signed-out visitors see only the centered AMERICAN CATALOG title, linked to sign-in. Active members see Feed and Submit; submission is a separate page. Admin remains available directly at `/admin`, without adding it to the main navigation. Catalog records and direct image requests require active, verified membership. The second migration must be applied to protect direct database access; the live image bucket has also been switched to private. Earlier downloaded or cached public images cannot be recalled.
+Signed-out visitors see only the centered AMERICAN CATALOG title, linked to sign-in. Active members see Submit; the title returns to the feed; submission is a separate page. Admin remains available directly at `/admin`, without adding it to the main navigation. Catalog records and direct image requests require active, verified membership. The second migration must be applied to protect direct database access; the live image bucket has also been switched to private. Earlier downloaded or cached public images cannot be recalled.
+
+## Entry controls
+
+Owners can right-click an entry (or press and hold on touchscreens) to open Edit and Delete. Administrators can delete other contributors’ entries. Keyboard users can focus an entry and press Shift+F10; Escape closes the menu. Deletion still requires confirmation. The contributor filter is a native select styled as small, underlined text. Admin is available at `/admin`.
+
+Catalog usernames use 1–32 letters (A–Z, case-insensitively unique). Apply `supabase/migrations/202612290001_letters_only_usernames.sql` after the two earlier migrations to enforce this in Postgres as well as the onboarding form/API. Existing non-letter usernames must be resolved before applying it; the migration does not rename members.
+
+Verified, active administrators can right-click anywhere to open **Invite someone**, which leads to the existing invitation form. Right-clicking posts shows only their Edit/Delete actions; the invitation shortcut is available outside posts. Access is determined by the per-app database role, never a username or email check.
+
+## Visual identity
+
+The masthead and month headings use Space Grotesk; captions and navigation use IBM Plex Sans. Both are loaded through next/font/google and self-hosted with the app. Arial and generic sans-serif are fallbacks. The centered masthead scales up to 56px; Submit and the filter are 16px. Month headings, photo dates, publication numbers, contributor names and descriptions are centered. Captions sit close to the photographs in subdued monochrome text.
+
+The stationary masthead accompanies a monochromatic SVG atomic flag: thirteen alternating stripes and fifty staggered canton atoms, rendered as currentColor circles to match the personal site. Its three-second traveling wave pauses offscreen, in hidden tabs, and for reduced-motion preferences. No animation library is required.
+
+Publication labels use the existing permanent annual ledger slot, not feed position or a count of surviving photos. After the verified member's RLS-protected feed query, the server reads only submission_id and slot for those visible IDs in bounded batches. The private ledger's permissions, quota allocation, and deletion behavior are unchanged; no migration is required.
+
+Photo credits read “date · username, annual publication number”, for example “December 29, 2026 · Hayden, 3”. The abbreviated number still comes from the permanent annual publication ledger.
+
+Descriptions are limited to 30 characters on new submissions and edits. Apply `supabase/migrations/202612290003_thirty_character_descriptions.sql` in the shared project SQL Editor to enforce this on direct database writes too. The NOT VALID constraint preserves older descriptions without truncation; editing an older entry requires shortening its description before saving.
+
+Month headings use MM/YY (for example 11/26), retaining the centered Space Grotesk styling. Upload selection and date controls are centered.

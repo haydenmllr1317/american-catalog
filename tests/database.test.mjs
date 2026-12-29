@@ -58,6 +58,15 @@ before(async () => {
       "utf8",
     ),
   );
+  await db.exec(
+    await readFile(
+      new URL(
+        "../supabase/migrations/202612290001_letters_only_usernames.sql",
+        import.meta.url,
+      ),
+      "utf8",
+    ),
+  );
   for (const [name, id] of Object.entries(ids)) {
     await db.query(
       "insert into auth.users(id,email,email_confirmed_at) values($1,$2,$3)",
@@ -182,10 +191,27 @@ test("onboarding requires a matching verified invitation, acknowledgement, and u
     "update auth.users set email='pending@example.test' where id=$1",
     [ids.pending],
   );
+  for (const value of [
+    "New_User",
+    "New-User",
+    "New5",
+    "New User",
+    "",
+    "A".repeat(33),
+  ]) {
+    await denied(() =>
+      as(
+        "authenticated",
+        ids.pending,
+        "select public.catalog_complete_profile($1,true)",
+        [value],
+      ),
+    );
+  }
   await as(
     "authenticated",
     ids.pending,
-    "select public.catalog_complete_profile('New_User-5',true)",
+    "select public.catalog_complete_profile('NewUser',true)",
   );
 });
 test("publication requires active verified membership and an owned processed image", async () => {
@@ -411,4 +437,120 @@ test("private Catalog migration denies anonymous, nonmember and revoked reads wh
   assert.equal(buckets.rows[0].public, false);
   const otw = await as("anon", null, "select title from public.submissions");
   assert.ok(otw.rows.length > 0);
+});
+
+test("short-description migration preserves history and rejects new or edited descriptions over 60 characters", async () => {
+  const {
+    rows: [old],
+  } = await publish(ids.pending, "2018-01-01");
+  await as(
+    "authenticated",
+    ids.pending,
+    "update public.catalog_submissions set description=$1 where id=$2",
+    ["a".repeat(100), old.id],
+  );
+  await db.exec(
+    await readFile(
+      new URL(
+        "../supabase/migrations/202612290002_short_descriptions.sql",
+        import.meta.url,
+      ),
+      "utf8",
+    ),
+  );
+  const preserved = await as(
+    "authenticated",
+    ids.pending,
+    "select description from public.catalog_submissions where id=$1",
+    [old.id],
+  );
+  assert.equal(preserved.rows[0].description.length, 100);
+  await denied(() =>
+    as(
+      "authenticated",
+      ids.pending,
+      "update public.catalog_submissions set description=$1 where id=$2",
+      ["a".repeat(61), old.id],
+    ),
+  );
+  await as(
+    "authenticated",
+    ids.pending,
+    "update public.catalog_submissions set description=$1 where id=$2",
+    ["a".repeat(60), old.id],
+  );
+  const path = await asset(ids.pending);
+  const sql =
+    "insert into public.catalog_submissions(contributor_id,photo_date,description,image_path) values($1,$2,$3,$4) returning id";
+  await denied(() =>
+    as("authenticated", ids.pending, sql, [
+      ids.pending,
+      "2018-02-01",
+      "a".repeat(61),
+      path,
+    ]),
+  );
+  const {
+    rows: [fresh],
+  } = await as("authenticated", ids.pending, sql, [
+    ids.pending,
+    "2018-02-01",
+    "a".repeat(60),
+    path,
+  ]);
+  const ledger = await db.query(
+    "select slot from public.catalog_publications where submission_id=$1",
+    [fresh.id],
+  );
+  assert.equal(ledger.rows[0].slot, 2);
+});
+
+test("30-character descriptions preserve history and enforce the tightened boundary", async () => {
+  await db.exec(
+    await readFile(
+      new URL(
+        "../supabase/migrations/202612290003_thirty_character_descriptions.sql",
+        import.meta.url,
+      ),
+      "utf8",
+    ),
+  );
+  const {
+    rows: [old],
+  } = await db.query(
+    "select id,description from public.catalog_submissions where contributor_id=$1 and char_length(description)>30 limit 1",
+    [ids.pending],
+  );
+  assert.ok(old.description.length > 30);
+  await denied(() =>
+    as(
+      "authenticated",
+      ids.pending,
+      "update public.catalog_submissions set description=$1 where id=$2",
+      ["a".repeat(31), old.id],
+    ),
+  );
+  await as(
+    "authenticated",
+    ids.pending,
+    "update public.catalog_submissions set description=$1 where id=$2",
+    ["a".repeat(30), old.id],
+  );
+  const path = await asset(ids.pending);
+  const sql =
+    "insert into public.catalog_submissions(contributor_id,photo_date,description,image_path) values($1,$2,$3,$4) returning id";
+  await denied(() =>
+    as("authenticated", ids.pending, sql, [
+      ids.pending,
+      "2017-02-01",
+      "a".repeat(31),
+      path,
+    ]),
+  );
+  await as("authenticated", ids.pending, sql, [
+    ids.pending,
+    "2017-02-01",
+    "a".repeat(30),
+    path,
+  ]);
 });

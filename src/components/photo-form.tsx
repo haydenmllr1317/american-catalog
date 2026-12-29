@@ -4,6 +4,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { createBrowserClient } from "@supabase/ssr";
 import { publicUrl, publicKey } from "../lib/public-config";
+import { DESCRIPTION_LIMIT, photoDescription } from "../lib/validation";
 import type { Submission } from "../lib/types";
 export default function PhotoForm({
   existing,
@@ -67,6 +68,14 @@ export default function PhotoForm({
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
+    try {
+      photoDescription(description);
+    } catch (error) {
+      setError(
+        error instanceof Error ? error.message : "Shorten the description.",
+      );
+      return;
+    }
     if (!existing && !confirming) {
       setConfirming(true);
       return;
@@ -143,6 +152,7 @@ export default function PhotoForm({
           changed();
         }}
       />
+      <p className="file-selection" aria-hidden="true">{file?.name ?? "No file chosen"}</p>
       <p className="field-help">
         Up to {maxBytes / 1024 / 1024} MB. JPEG, PNG, WebP; HEIC/HEIF where
         decoding is supported. If a HEIC file cannot be decoded, export it as
@@ -187,30 +197,22 @@ export default function PhotoForm({
           : `${year} — ${remaining} of 10 photographs remaining.`}
         {existing ? " Editing this entry does not use another slot." : ""}
       </p>
-      <label htmlFor="photo-description">Description</label>
+      <label htmlFor="photo-description">
+        Description{" "}
+        <span className="secondary">({DESCRIPTION_LIMIT} characters max)</span>
+      </label>
       <textarea
         id="photo-description"
         required
-        maxLength={20000}
-        rows={6}
+        maxLength={DESCRIPTION_LIMIT}
+        rows={2}
         value={description}
         disabled={pending}
         onChange={(e) => {
           setDescription(e.target.value);
           changed();
         }}
-        aria-describedby="description-help"
       />
-      <p id="description-help" className="field-help">
-        Describe the photograph and its context. This text also describes the
-        image to screen-reader users.
-      </p>
-      {!existing && confirming && (
-        <p role="status">
-          Publishing this photograph dated {date} will leave you with{" "}
-          {Math.max(0, (remaining ?? 0) - 1)} of your 10 submissions for {year}.
-        </p>
-      )}
       {!existing && remaining === 0 && (
         <p>You have used all ten publication slots for this year.</p>
       )}
