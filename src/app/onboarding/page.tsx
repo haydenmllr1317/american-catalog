@@ -33,9 +33,9 @@ export default async function Onboarding() {
           </p>
           <label>
             <input type="checkbox" name="acknowledged" required /> I understand
-            that photographs are public and publication uses one of ten
-            permanent slots for the photograph’s calendar year, even if the
-            entry is later deleted.
+            that photographs are visible only to invited, signed-in members and
+            publication uses one of ten permanent slots for the photograph’s
+            calendar year, even if the entry is later deleted.
           </label>
         </ActionForm>
       )}

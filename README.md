@@ -1,6 +1,6 @@
 # AMERICAN CATALOG
 
-A public photographic journal with invited contributors and ten permanent publication slots per contributor, per selected calendar year. An independent Next.js/TypeScript app, plain CSS, and Supabase backend. It uses the same Auth project as OTW by the owner's decision, with separate Catalog data and permissions. See [ARCHITECTURE.md](ARCHITECTURE.md).
+A members-only photographic journal with invited contributors and ten permanent publication slots per contributor, per selected calendar year. An independent Next.js/TypeScript app, plain CSS, and Supabase backend. It uses the same Auth project as OTW by the owner's decision, with separate Catalog data and permissions. See [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## Local development
 
@@ -26,7 +26,7 @@ Stop the development server before starting production on the same port. Public 
 
 ## Shared Supabase setup
 
-1. In **OTW's existing Supabase project**, run `supabase/migrations/202612280001_catalog.sql` once in the SQL Editor. The migration adds `catalog_*` objects and two distinct buckets. It does not replace OTW tables or functions. It is an initial migration, not an idempotent reset script. The checked-in OTW test fixture exists solely for coexistence tests; do not apply that fixture to the live project.
+1. In **OTW's existing Supabase project**, run `supabase/migrations/202612280001_catalog.sql` and then `supabase/migrations/202612280002_private_catalog.sql` once, in that order in the SQL Editor. The migration adds `catalog_*` objects and two distinct buckets. It does not replace OTW tables or functions. It is an initial migration, not an idempotent reset script. The checked-in OTW test fixture exists solely for coexistence tests; do not apply that fixture to the live project.
 2. Keep public signups disabled, email confirmation enabled, and anonymous sign-ins disabled. These Auth settings affect both apps. `supabase/config.toml` documents local settings; it does not remotely change them. Do not overwrite OTW's working Auth configuration with this file.
 3. Add `http://127.0.0.1:3004/auth/confirm` to Auth's allowed redirect URLs, retaining OTW's existing URLs. Add the exact production Catalog callback after Vercel assigns its URL. Avoid wildcard preview-domain callbacks. Keep the existing Auth Site URL unless deliberately changing the shared default; each app supplies its own explicit callback.
 4. Both default Supabase email links and custom token-hash templates work. If using custom templates, base the link on `{{ .RedirectTo }}`, not a hard-coded OTW URL. For invitations: `{{ .RedirectTo }}?token_hash={{ .TokenHash }}&type=invite`; for magic links: `{{ .RedirectTo }}?token_hash={{ .TokenHash }}&type=magiclink`. The callback supports fragment sessions, PKCE and token-hash links, removes URL credentials, and requires a confirmation click.
@@ -48,7 +48,7 @@ Contributors can edit descriptions, replace images, or correct dates within the 
 
 ## Images, cleanup and portability
 
-Originals upload privately and are decoded/processed server-side before publication. Only metadata-free WebP variants are public. JPEG, PNG and WebP are tested. HEIC/HEIF depends on available codecs; if conversion fails, export JPEG from Photos. See the architecture document for sizes, limits and orientation handling.
+Originals upload privately and are decoded/processed server-side before publication. Metadata-free WebP variants remain private and are served through an authenticated, non-cacheable image route. JPEG, PNG and WebP are tested. HEIC/HEIF depends on available codecs; if conversion fails, export JPEG from Photos. See the architecture document for sizes, limits and orientation handling.
 
 Unused/replaced images are queued durably; failed deletions remain retryable. Use Admin → Clean up unused files, or run:
 
@@ -84,4 +84,7 @@ No personal-site or OTW link has been changed to an unassigned URL.
 
 Local checks cover duplicate usernames, verified invitations and acknowledgement, private-field access, unauthorized uploads, image validation and EXIF/GPS removal, orientation, backdating/year transitions, the tenth/eleventh publication, deletion/replacement/editing, burst requests, month grouping, missing/oversized months, filtering, and coexistence with the OTW schema. Chrome checked actual components at 320/390/768/1280px, 200% text size, keyboard access, aspect ratios and final publication confirmation with synthetic fixtures. Temporary fixture routes are removed before handoff. The unavailable `impeccable` skill was not installed; visual fidelity was reviewed directly.
 
-Still pending until the live Catalog migration is applied: actual Catalog onboarding and uploads, signed Storage token behavior, public delivery, quota races across multiple Postgres connections, moderation/cleanup in the hosted project, and Vercel deployment. PGlite tests validate actual SQL permissions but do not reproduce Supabase Auth or Storage services. Do not treat local tests as proof of external deployment.
+The live Catalog migration and both buckets have now been verified in the shared project. The first administrator membership was prepared for the existing verified account without sending email. An isolated Chrome session successfully followed a Supabase-generated link through the Catalog callback to the username/onboarding form, then signed out without submitting onboarding choices. This verifies the callback and session, not email delivery. Public signups were still enabled at the time of this check and must be disabled in the shared Auth settings. Still pending: owner completion of onboarding, real uploads and signed Storage token behavior, authenticated image delivery, quota races across multiple Postgres connections, moderation/cleanup in the hosted project, and Vercel deployment. PGlite tests validate actual SQL permissions but do not reproduce Supabase Auth or Storage services. Do not treat local tests as proof of external deployment.
+
+## Navigation and private access
+Signed-out visitors see only the centered AMERICAN CATALOG title, linked to sign-in. Active members see Feed and Submit; submission is a separate page. Admin remains available directly at `/admin`, without adding it to the main navigation. Catalog records and direct image requests require active, verified membership. The second migration must be applied to protect direct database access; the live image bucket has also been switched to private. Earlier downloaded or cached public images cannot be recalled.

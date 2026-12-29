@@ -363,3 +363,52 @@ test("Catalog migration and revocation preserve OTW tables and membership", asyn
   assert.equal(result.rows[0].title, "Unchanged OTW");
   await denied(() => publish(ids.alice, "2019-01-01"));
 });
+
+test("private Catalog migration denies anonymous, nonmember and revoked reads while preserving OTW public reading", async () => {
+  await db.exec(
+    await readFile(
+      new URL(
+        "../supabase/migrations/202612280002_private_catalog.sql",
+        import.meta.url,
+      ),
+      "utf8",
+    ),
+  );
+  for (const table of ["catalog_profiles", "catalog_submissions"])
+    await denied(() => as("anon", null, `select id from public.${table}`));
+  await denied(() =>
+    as("anon", null, "select * from public.catalog_month_counts(null)"),
+  );
+  for (const id of [ids.outsider, ids.revoked, ids.unverified, ids.alice]) {
+    const rows = await as(
+      "authenticated",
+      id,
+      "select id from public.catalog_submissions",
+    );
+    assert.equal(rows.rows.length, 0);
+    const counts = await as(
+      "authenticated",
+      id,
+      "select * from public.catalog_month_counts(null)",
+    );
+    assert.equal(counts.rows.length, 0);
+    const profiles = await as(
+      "authenticated",
+      id,
+      "select id,username from public.catalog_profiles",
+    );
+    assert.equal(profiles.rows.length, 0);
+  }
+  const allowed = await as(
+    "authenticated",
+    ids.pending,
+    "select id from public.catalog_submissions",
+  );
+  assert.ok(allowed.rows.length > 0);
+  const buckets = await db.query(
+    "select public from storage.buckets where id='catalog-photographs'",
+  );
+  assert.equal(buckets.rows[0].public, false);
+  const otw = await as("anon", null, "select title from public.submissions");
+  assert.ok(otw.rows.length > 0);
+});

@@ -1,5 +1,4 @@
 import Link from "next/link";
-import ActionForm from "./action-form";
 import type { Profile } from "../lib/types";
 export default function Header({
   actor,
@@ -13,16 +12,12 @@ export default function Header({
       <h1>
         {home ? "AMERICAN CATALOG" : <Link href="/">AMERICAN CATALOG</Link>}
       </h1>
-      <nav aria-label="Main navigation">
-        <a href="/submit">Submit</a>
-        {actor ? (
-          <ActionForm endpoint="/api/auth/sign-out" label="Sign out" inline />
-        ) : (
-          <a href="/sign-in">Sign in</a>
-        )}
-        {actor?.profile?.role === "admin" &&
-          actor.profile.status === "active" && <a href="/admin">Admin</a>}
-      </nav>
+      {actor?.profile?.status === "active" && (
+        <nav aria-label="Main navigation">
+          <Link href="/">Feed</Link>
+          <Link href="/submit">Submit</Link>
+        </nav>
+      )}
     </header>
   );
 }

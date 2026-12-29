@@ -1,8 +1,9 @@
+import Link from "next/link";
 import Header from "../components/header";
 import Filter from "../components/filter";
 import Photograph from "../components/photo";
 import ActionForm from "../components/action-form";
-import { publicBackend, viewer } from "../lib/backend";
+import { userBackend, viewer } from "../lib/backend";
 import { configured } from "../lib/public-config";
 import { UUID } from "../lib/validation";
 import { monthPages, monthLabel, type MonthCount } from "../lib/calendar";
@@ -23,12 +24,28 @@ export default async function Home({
       ? Number(params.page)
       : 1;
   const actor = await viewer();
+  if (!actor?.verified || actor.profile?.status !== "active")
+    return (
+      <main className="catalog-entrance">
+        <h1>
+          <Link
+            href={
+              actor?.verified && actor.profile?.status === "invited"
+                ? "/onboarding"
+                : "/sign-in"
+            }
+          >
+            AMERICAN CATALOG
+          </Link>
+        </h1>
+      </main>
+    );
   const entries: Submission[] = [];
   let contributors: Contributor[] = [],
     pages: MonthCount[][] = [],
     unavailable = !configured;
   if (configured) {
-    const client = publicBackend();
+    const client = await userBackend();
     const profiles = await client
       .from("catalog_profiles")
       .select("id,username")

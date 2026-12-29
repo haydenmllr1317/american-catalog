@@ -287,3 +287,6 @@ hr {
   max-height: 75vh;
   object-fit: contain;
 }
+
+.catalog-entrance {min-height:100svh;display:flex;align-items:center;justify-content:center;text-align:center;}
+.catalog-entrance h1 {margin:0;}

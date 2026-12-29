@@ -67,7 +67,5 @@ export async function requireMember(admin = false) {
   return actor;
 }
 export function imageUrl(path: string, size: number) {
-  return publicBackend()
-    .storage.from("catalog-photographs")
-    .getPublicUrl(`${path}/${size}.webp`).data.publicUrl;
+  return `/media/${path}/${size}`;
 }

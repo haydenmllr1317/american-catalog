@@ -124,8 +124,8 @@ export default function PhotoForm({
     <form onSubmit={save}>
       <p>
         Each contributor may publish ten photographs per calendar year.
-        Published photographs are public. Deleting an entry does not restore its
-        allowance.
+        Published photographs are visible only to invited, signed-in members.
+        Deleting an entry does not restore its allowance.
       </p>
       <label htmlFor="photo-file">
         Photograph{existing ? " (optional replacement)" : ""}
