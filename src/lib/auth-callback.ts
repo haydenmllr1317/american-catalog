@@ -15,7 +15,9 @@ export function callbackCredentials(url: URL): Credentials {
     return {
       kind: "invalid",
       message:
-        "The email provider rejected this link. Request a fresh sign-in link and use the newest email.",
+        (fragment.get("error_code") ?? url.searchParams.get("error_code")) === "otp_expired"
+          ? "Supabase says this sign-in link has expired or was already used. Request a new link, then open the button in the newest email message."
+          : "Supabase could not verify this sign-in link. Open the newest email message; if this repeats, check the email template and sign-in configuration.",
     };
   const access = fragment.get("access_token"),
     refresh = fragment.get("refresh_token");
