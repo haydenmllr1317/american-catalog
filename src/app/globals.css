@@ -427,3 +427,5 @@ input[type="file"]::file-selector-button {
 input[type="file"]:focus-visible {
   outline-color: var(--foreground);
 }
+
+.photo-field-label { font-weight: 700; color: var(--foreground); }

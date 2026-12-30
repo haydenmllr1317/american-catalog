@@ -136,7 +136,7 @@ export default function PhotoForm({
         Published photographs are visible only to invited, signed-in members.
         Deleting an entry does not restore its allowance.
       </p>
-      <label htmlFor="photo-file">
+      <label htmlFor="photo-file" className="photo-field-label">
         Photograph{existing ? " (optional replacement)" : ""}
       </label>
       <input
@@ -152,7 +152,7 @@ export default function PhotoForm({
           changed();
         }}
       />
-      <p className="file-selection" aria-hidden="true">{file?.name ?? "No file chosen"}</p>
+      {file && <p className="file-selection" aria-hidden="true">{file.name}</p>}
       <p className="field-help">
         Up to {maxBytes / 1024 / 1024} MB. JPEG, PNG, WebP; HEIC/HEIF where
         decoding is supported. If a HEIC file cannot be decoded, export it as
@@ -168,7 +168,7 @@ export default function PhotoForm({
           }}
         />
       )}
-      <label htmlFor="photo-date">Photograph date</label>
+      <label htmlFor="photo-date" className="photo-field-label">Photograph Date</label>
       <input
         id="photo-date"
         type="date"

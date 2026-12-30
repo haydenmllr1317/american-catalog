@@ -110,3 +110,7 @@ Photo credits read “date · username, annual publication number”, for exampl
 Descriptions are limited to 30 characters on new submissions and edits. Apply `supabase/migrations/202612290003_thirty_character_descriptions.sql` in the shared project SQL Editor to enforce this on direct database writes too. The NOT VALID constraint preserves older descriptions without truncation; editing an older entry requires shortening its description before saving.
 
 Month headings use MM/YY (for example 11/26), retaining the centered Space Grotesk styling. Upload selection and date controls are centered.
+
+Local development navigation redirects localhost/127.0.0.1 aliases to the hostname configured in SITE_URL, so sign-in cookies and callback origins remain consistent. A development-only script runs before hydration, preserving the path, query and fragment. Only the same configured protocol and port are accepted; production and cross-origin POST protections remain strict.
+
+The current masthead trial is title-only, centered, with the atomic flag component retained for reuse. The preceding flag rendition is saved on branch `saved-atomic-rendition` (commit `50f9e23`).
