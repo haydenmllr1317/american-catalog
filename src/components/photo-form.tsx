@@ -131,11 +131,6 @@ export default function PhotoForm({
   }
   return (
     <form onSubmit={save}>
-      <p>
-        Each contributor may publish ten photographs per calendar year.
-        Published photographs are visible only to invited, signed-in members.
-        Deleting an entry does not restore its allowance.
-      </p>
       <label htmlFor="photo-file" className="photo-field-label">
         Photograph{existing ? " (optional replacement)" : ""}
       </label>

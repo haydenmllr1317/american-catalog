@@ -326,7 +326,7 @@ hr {
   min-height: 100svh;
 }
 
-/* The identity is one fixed layout box. Only SVG columns move inside it. */
+/* The identity is one fixed layout box. Only the topographic atoms move inside it. */
 .masthead {
   font-size: clamp(1.4rem, 7.2vw, 3.5rem);
   font-weight: 700;
@@ -337,19 +337,22 @@ hr {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.45em;
+  gap: clamp(0.5rem, 1.2vw, 1rem);
   max-width: 100%;
   text-decoration: none;
 }
 .masthead span {
   min-width: 0;
 }
-.atomic-flag {
+.living-topography {
   display: block;
-  width: 2.1em;
+  width: clamp(2.75rem, 6vw, 5rem);
   height: auto;
-  flex: 0 0 2.1em;
-  overflow: hidden;
+  flex-shrink: 0;
+  aspect-ratio: 1;
+}
+@media (max-width: 699px) {
+  .living-topography .topography-detail { display: none; }
 }
 .site-header nav {
   font-size: 1rem;
@@ -364,25 +367,10 @@ hr {
   color: #666662;
   font-weight: 400;
 }
-@media (prefers-reduced-motion: reduce) {
-  .atomic-flag g {
-    transform: none;
-  }
-}
-
 .site-header,
 .masthead,
 .filter {
   font-family: var(--font-plex), Arial, sans-serif;
-}
-@media (min-width: 700px) {
-  .atomic-flag {
-    width: 1.5em;
-    flex-basis: 1.5em;
-  }
-  .masthead a {
-    gap: 0.3em;
-  }
 }
 
 .masthead,

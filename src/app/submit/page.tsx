@@ -11,7 +11,6 @@ export default async function Submit() {
   return (
     <main>
       <Header actor={actor} />
-      <h2>Submit a photograph</h2>
       {actor.verified && actor.profile?.status === "active" ? (
         <PhotoForm latest={today()} maxBytes={maxImageBytes()} />
       ) : (

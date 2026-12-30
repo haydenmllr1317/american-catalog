@@ -101,7 +101,7 @@ Verified, active administrators can right-click anywhere to open **Invite someon
 
 The masthead and month headings use Space Grotesk; captions and navigation use IBM Plex Sans. Both are loaded through next/font/google and self-hosted with the app. Arial and generic sans-serif are fallbacks. The centered masthead scales up to 56px; Submit and the filter are 16px. Month headings, photo dates, publication numbers, contributor names and descriptions are centered. Captions sit close to the photographs in subdued monochrome text.
 
-The stationary masthead accompanies a monochromatic SVG atomic flag: thirteen alternating stripes and fifty staggered canton atoms, rendered as currentColor circles to match the personal site. Its three-second traveling wave pauses offscreen, in hidden tabs, and for reduced-motion preferences. No animation library is required.
+The stationary masthead accompanies Living Topography: six nested irregular contours of currentColor SVG atoms, resampled by arc length. Positive homothetic contours cannot intersect. Slow deformation uses 31- and 39-second timescales, pauses offscreen and in hidden tabs, and becomes static for reduced motion. Mobile displays three contours to preserve negative space. No animation library is required.
 
 Publication labels use the existing permanent annual ledger slot, not feed position or a count of surviving photos. After the verified member's RLS-protected feed query, the server reads only submission_id and slot for those visible IDs in bounded batches. The private ledger's permissions, quota allocation, and deletion behavior are unchanged; no migration is required.
 
@@ -113,4 +113,4 @@ Month headings use MM/YY (for example 11/26), retaining the centered Space Grote
 
 Local development navigation redirects localhost/127.0.0.1 aliases to the hostname configured in SITE_URL, so sign-in cookies and callback origins remain consistent. A development-only script runs before hydration, preserving the path, query and fragment. Only the same configured protocol and port are accepted; production and cross-origin POST protections remain strict.
 
-The current masthead trial is title-only, centered, with the atomic flag component retained for reuse. The preceding flag rendition is saved on branch `saved-atomic-rendition` (commit `50f9e23`).
+Living Topography replaces the flag in the active masthead; the flag component remains available as a saved option. The title-only trial is saved at commit `e7cd501`; the preceding flag rendition remains on `saved-atomic-rendition` (commit `50f9e23`).
