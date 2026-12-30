@@ -99,7 +99,7 @@ Verified, active administrators can right-click anywhere to open **Invite someon
 
 ## Visual identity
 
-The masthead and month headings use Space Grotesk; captions and navigation use IBM Plex Sans. Both are loaded through next/font/google and self-hosted with the app. Arial and generic sans-serif are fallbacks. The left-aligned stacked masthead scales up to 72px; Submit and the filter are 16px. Month headings, photo dates, publication numbers, contributor names and descriptions are centered. Captions sit close to the photographs in subdued monochrome text.
+The masthead and month headings use Space Grotesk; captions and navigation use IBM Plex Sans. Both are loaded through next/font/google and self-hosted with the app. Arial and generic sans-serif are fallbacks. The left-aligned stacked masthead scales up to 72px; Submit and the filter are 16px. Month headings, photo dates, publication numbers, contributor names, descriptions, navigation and forms align to the photograph’s left edge within the centered reading column. Captions sit close to the photographs in subdued monochrome text.
 
 The active masthead stacks AMERICAN, a 6:1 atomic landscape, and CATALOG at the feed’s left edge. Both words use identical 700-weight Space Grotesk with -0.075em tracking. An 80-by-12 fixed lattice changes opacity smoothly to depict sky, distant mountains, and foreground mountains. The reserved landscape slot matches the width of AMERICAN; the text never animates. Animation pauses offscreen and in hidden tabs, displays a static initial landscape for reduced motion, and cleans up on unmount. No animation dependency is used.
 
@@ -109,8 +109,10 @@ Photo credits read “date · username, annual publication number”, for exampl
 
 Descriptions are limited to 30 characters on new submissions and edits. Apply `supabase/migrations/202612290003_thirty_character_descriptions.sql` in the shared project SQL Editor to enforce this on direct database writes too. The NOT VALID constraint preserves older descriptions without truncation; editing an older entry requires shortening its description before saving.
 
-Month headings use MM/YY (for example 11/26), retaining the centered Space Grotesk styling. Upload selection and date controls are centered.
+Month headings use MM/YY (for example 11/26), retaining the Space Grotesk styling. Upload selection and date controls are left aligned.
 
 Local development navigation redirects localhost/127.0.0.1 aliases to the hostname configured in SITE_URL, so sign-in cookies and callback origins remain consistent. A development-only script runs before hydration, preserving the path, query and fragment. Only the same configured protocol and port are accepted; production and cross-origin POST protections remain strict.
 
 The previous centered Living Topography masthead is saved on `saved-living-topography` (commit `fc70dfe`), with its source retained. The new stacked version is on `stacked-landscape-masthead`. The flag component also remains available as a saved option. The title-only trial is saved at commit `e7cd501`; the preceding flag rendition remains on `saved-atomic-rendition` (commit `50f9e23`).
+
+The previous centered feed layout is saved on `saved-centered-layout` (commit `a7c3f74`); the left-aligned rendition is on `left-aligned-catalog`. Masthead words explicitly remain unbroken, with a block grid anchored to the feed’s left edge.
