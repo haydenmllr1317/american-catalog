@@ -33,8 +33,8 @@ export default function Photograph({
         decoding="async"
         alt={entry.description}
       />
-      <figcaption>
-        <p className="byline">
+      <figcaption style={{ width: "100%", textAlign: "center" }}>
+        <p className="byline" style={{ textAlign: "center" }}>
           <time dateTime={entry.photo_date}>
             {new Intl.DateTimeFormat("en", {
               dateStyle: "long",
@@ -44,7 +44,7 @@ export default function Photograph({
           · {entry.contributor.username}
           {publicationSlot !== undefined && `, ${publicationSlot}`}
         </p>
-        <p className="photo-description">{entry.description}</p>
+        <p className="photo-description" style={{ textAlign: "center" }}>{entry.description}</p>
       </figcaption>
     </figure>
   );

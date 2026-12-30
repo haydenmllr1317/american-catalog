@@ -1,0 +1,33 @@
+.feed.feed {
+  --masthead-size: clamp(1.5rem, 16vw, 6.5rem);
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem 1.5rem;
+}
+.feed h1 { margin-bottom: 0; }
+.feed nav {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  align-self: flex-start;
+  justify-content: flex-start;
+  margin: 0 0 0 auto;
+  padding: max(0px, calc(var(--masthead-size) * 0.935 - 2.15rem)) 0 0;
+  gap: 0.5rem;
+}
+.feed nav > div { margin: 0; }
+.feed select {
+  margin: 0;
+  text-align: right;
+  text-align-last: right;
+  max-width: 12rem;
+}
+@media (max-width: 700px) {
+  .feed nav {
+    width: 100%;
+    padding: 0;
+  }
+}

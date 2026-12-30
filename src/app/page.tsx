@@ -5,7 +5,7 @@ import Filter from "../components/filter";
 import Photograph from "../components/photo";
 import ActionForm from "../components/action-form";
 import { publicationSlots } from "../lib/publication-slots";
-import { adminBackend, userBackend, viewer } from "../lib/backend";
+import { userBackend, viewer } from "../lib/backend";
 import { configured } from "../lib/public-config";
 import { UUID } from "../lib/validation";
 import { monthPages, monthLabel, type MonthCount } from "../lib/calendar";
@@ -97,12 +97,12 @@ export default async function Home({
     }
   }
   // The member and RLS checks above establish which visible entries may be read.
-  // Only their slot numbers are fetched server-side; the private ledger stays private.
+  // Display numbers count surviving photos across each complete contributor/year.
   if (!unavailable && entries.length) {
     try {
       slots = await publicationSlots(
-        adminBackend(),
-        entries.map((entry) => entry.id),
+        await userBackend(),
+        entries,
       );
     } catch {
       unavailable = true;
@@ -112,10 +112,11 @@ export default async function Home({
     `/?${new URLSearchParams({ ...(filter ? { contributor: filter } : {}), page: String(n) })}`;
   return (
     <main>
-      <Header actor={actor} home />
-      <div className="filter">
-        <Filter contributors={contributors} value={filter} />
-      </div>
+      <Header
+        actor={actor}
+        home
+        filter={<Filter contributors={contributors} value={filter} />}
+      />
       {params.saved === "1" && (
         <p role="status">
           Photograph saved.
@@ -129,7 +130,7 @@ export default async function Home({
       )}
       {params.removed === "1" && (
         <p role="status">
-          Photograph removed. Its annual publication slot remains used.
+          Photograph removed. One slot is available again for that year.
         </p>
       )}
       {unavailable ? (
@@ -158,7 +159,7 @@ export default async function Home({
                   endpoint={`/api/submissions/${entry.id}`}
                   method="DELETE"
                   label="Delete"
-                  confirm="Delete this photograph? Its annual allowance will not be restored."
+                  confirm="Delete this photograph? This will free one slot for that year."
                   inline
                 />
               </div>

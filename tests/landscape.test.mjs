@@ -7,10 +7,10 @@ test('landscape preserves its lattice and smoothly renders three intensity regio
  for(let t=0;t<=180;t+=0.5) {
   const a=landscapeAt(t),b=landscapeAt(t+1/60);
   assert.equal(a.length,COLUMNS*ROWS);
-  assert(a.every((opacity,i)=>opacity>=0.045 && opacity<=0.87 && Math.abs(opacity-b[i])<0.015));
+  assert(a.every((opacity,i)=>opacity>=0.045 && opacity<=1 && Math.abs(opacity-b[i])<0.045));
   assert(a.some(v=>v===0.045));
-  assert(a.some(v=>v===0.24));
-  assert(a.some(v=>v===0.87));
+  assert(a.some(v=>v===0.45));
+  assert(a.some(v=>v===1));
  }
  assert.equal(JSON.stringify(LANDSCAPE_ATOMS),original);
  assert.notDeepEqual(landscapeAt(0),landscapeAt(8));

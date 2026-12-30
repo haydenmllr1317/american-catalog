@@ -1,0 +1,17 @@
+.title.title {
+  font-family: var(--font-space-grotesk), Arial, sans-serif;
+  font-size: clamp(1.5rem, 16vw, 6.5rem);
+  font-weight: 700;
+  letter-spacing: -0.075em;
+  line-height: 0.95;
+  text-align: left;
+  flex: 0 0 auto;
+  max-width: 100%;
+}
+.title .article {
+  display: block;
+  font-size: 0.3em;
+  letter-spacing: -0.045em;
+  line-height: 1;
+  margin-bottom: 0.2em;
+}

@@ -328,8 +328,10 @@ hr {
 }
 
 /* Text determines the stack width; the landscape fills its reserved slot. */
-.masthead {
-  font-size: clamp(1.5rem, 12vw, 4.5rem);
+.masthead,
+.site-header .masthead {
+  font-size: clamp(1.5rem, 16vw, 6.5rem);
+  flex-shrink: 0;
   font-weight: 700;
   letter-spacing: -0.075em;
   line-height: 0.95;
@@ -429,3 +431,43 @@ input[type="file"]:focus-visible {
 }
 
 .photo-field-label { font-weight: 700; color: var(--foreground); }
+
+/* Feed controls sit below the wordmark at its left edge on every screen. */
+.catalog-feed-header {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1rem;
+}
+.catalog-feed-header .masthead {
+  margin-bottom: 0;
+  max-width: 100%;
+}
+.catalog-feed-header nav {
+  margin: 0;
+  padding: 0;
+  max-width: 100%;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 0.5rem;
+}
+.catalog-feed-header .filter {
+  margin: 0;
+  min-width: 0;
+}
+.catalog-feed-header .filter select {
+  text-align: left;
+  text-align-last: left;
+  max-width: 12rem;
+  text-overflow: ellipsis;
+}
+.masthead-article {
+  display: block;
+  font-size: 0.3em;
+  letter-spacing: -0.045em;
+  margin-bottom: 0.2em;
+}
+.photograph figcaption {
+  text-align: center;
+}

@@ -67,6 +67,7 @@ before(async () => {
       "utf8",
     ),
   );
+  await db.exec(await readFile(new URL("../supabase/migrations/202612300001_reusable_publication_slots.sql", import.meta.url), "utf8"));
   for (const [name, id] of Object.entries(ids)) {
     await db.query(
       "insert into auth.users(id,email,email_confirmed_at) values($1,$2,$3)",
@@ -242,7 +243,7 @@ test("publication requires active verified membership and an owned processed ima
   );
   assert.equal(other.rows.length, 0);
 });
-test("backdating and December/January use separate permanent annual allowances", async () => {
+test("backdating and December/January use separate annual allowances", async () => {
   await publish(ids.alice, "2023-12-31");
   await publish(ids.alice, "2024-01-01");
   for (const year of [2023, 2024]) {
@@ -256,7 +257,7 @@ test("backdating and December/January use separate permanent annual allowances",
   }
   await denied(() => publish(ids.alice, "9999-01-01"));
 });
-test("the eleventh publication fails; deletion and edits cannot refund or move slots", async () => {
+test("the eleventh publication fails; deletion frees a slot but edits cannot move years", async () => {
   const entries = [];
   for (let i = 0; i < 10; i++)
     entries.push((await publish(ids.bob, "2022-05-01")).rows[0]);
@@ -267,6 +268,11 @@ test("the eleventh publication fails; deletion and edits cannot refund or move s
     "delete from public.catalog_submissions where id=$1",
     [entries[0].id],
   );
+  const freed = await as("authenticated", ids.bob, "select public.catalog_my_allowance(2022) remaining");
+  assert.equal(freed.rows[0].remaining, 1);
+  const reused = (await publish(ids.bob, "2022-06-01")).rows[0];
+  const slot = await db.query("select slot from public.catalog_publications where submission_id=$1", [reused.id]);
+  assert.equal(slot.rows[0].slot, 1);
   await denied(() => publish(ids.bob, "2022-06-01"));
   await denied(() =>
     as(
@@ -553,4 +559,21 @@ test("30-character descriptions preserve history and enforce the tightened bound
     "a".repeat(30),
     path,
   ]);
+});
+
+test("admin deletion restores the owner's allowance and a rolled-back deletion does not", async () => {
+  const entry = (await publish(ids.bob, "2015-01-01")).rows[0];
+  await db.exec("begin");
+  await as("authenticated", ids.admin, "delete from public.catalog_submissions where id=$1", [entry.id]);
+  await db.exec("rollback");
+  assert.equal((await as("authenticated", ids.bob, "select public.catalog_my_allowance(2015) remaining")).rows[0].remaining, 9);
+  await as("authenticated", ids.admin, "delete from public.catalog_submissions where id=$1", [entry.id]);
+  assert.equal((await as("authenticated", ids.bob, "select public.catalog_my_allowance(2015) remaining")).rows[0].remaining, 10);
+});
+test("migration removes historical deleted-photo slots without renumbering surviving photos", async () => {
+  const entry = (await publish(ids.bob, "2014-01-01")).rows[0];
+  await db.query("insert into public.catalog_publications(submission_id,contributor_id,publication_year,slot) values(gen_random_uuid(),$1,2014,2)", [ids.bob]);
+  await db.exec(await readFile(new URL("../supabase/migrations/202612300001_reusable_publication_slots.sql", import.meta.url), "utf8"));
+  assert.equal((await as("authenticated", ids.bob, "select public.catalog_my_allowance(2014) remaining")).rows[0].remaining, 9);
+  assert.equal((await db.query("select slot from public.catalog_publications where submission_id=$1", [entry.id])).rows[0].slot, 1);
 });

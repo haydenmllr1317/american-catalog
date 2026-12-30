@@ -1,6 +1,6 @@
 export const COLUMNS = 80;
 export const ROWS = 12;
-export const ATOM_RADIUS = 1.3;
+export const ATOM_RADIUS = 1.5;
 export const LANDSCAPE_ATOMS = Array.from({ length: COLUMNS * ROWS }, (_, i) => ({
   x: 3 + (i % COLUMNS) * 6,
   y: 7 + Math.floor(i / COLUMNS) * 6,
@@ -12,6 +12,7 @@ function smoothstep(low: number, high: number, value: number) {
 }
 
 export function landscapeAt(time: number): number[] {
+  time *= 3; // More visible evolution, with the same smooth ridge transitions.
   // A positive gap between ridges preserves a visible distant mountain layer.
   const ridges = Array.from({ length: COLUMNS }, (_, column) => {
     const x = column / (COLUMNS - 1);
@@ -28,6 +29,6 @@ export function landscapeAt(time: number): number[] {
     const back = smoothstep(distant - 0.065, distant + 0.065, y);
     const front = smoothstep(near - 0.065, near + 0.065, y);
     // Stable precision also gives identical initial SVG attributes on hydration.
-    return Number((0.045 + 0.195 * back + 0.63 * front).toFixed(5));
+    return Number((0.045 + 0.405 * back + 0.55 * front).toFixed(5));
   });
 }

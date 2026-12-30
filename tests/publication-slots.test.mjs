@@ -1,78 +1,31 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { publicationSlots } from "../src/lib/publication-slots.ts";
-function clientFor(resolve, calls = []) {
-  return {
-    from(table) {
-      assert.equal(table, "catalog_publications");
-      return {
-        select(columns) {
-          assert.equal(columns, "submission_id,slot");
-          return {
-            in(column, ids) {
-              assert.equal(column, "submission_id");
-              calls.push(ids);
-              return Promise.resolve(resolve(ids));
-            },
-          };
-        },
-      };
-    },
-  };
+const photo = (id, year="2026", contributor_id="alice") => ({id,contributor_id,photo_date:`${year}-01-01`});
+function clientFor(rows, calls=[]) {
+ return {from(table){
+  assert.equal(table,"catalog_submissions");
+  const call={}; calls.push(call);
+  const query={select(c){assert.equal(c,"id");return query},eq(k,v){call[k]=v;return query},gte(k,v){call.from=v;return query},lte(k,v){call.to=v;return query},order(k){(call.order??=[]).push(k);return query},limit(n){assert.equal(n,11);return Promise.resolve(typeof rows==='function'?rows(call):rows)}};
+  return query;
+ }};
 }
-test("publication numbers preserve ledger gaps and are scoped to visible IDs", async () => {
-  const calls = [];
-  const slots = await publicationSlots(
-    clientFor(
-      (ids) => ({
-        data: ids.map((id) => ({
-          submission_id: id,
-          slot: id === "later" ? 3 : 1,
-        })),
-        error: null,
-      }),
-      calls,
-    ),
-    ["later", "earlier"],
-  );
-  assert.equal(slots.get("later"), 3);
-  assert.equal(slots.get("earlier"), 1);
-  assert.deepEqual(calls, [["later", "earlier"]]);
+test("remaining photos have consecutive numbers independent of feed order and pagination",async()=>{
+ const calls=[];
+ const client=clientFor({data:[{id:"a"},{id:"c"}],error:null},calls);
+ const numbers=await publicationSlots(client,[photo("c"),photo("a")]);
+ assert.equal(numbers.get("a"),1);assert.equal(numbers.get("c"),2);
+ assert.equal((await publicationSlots(client,[photo("c")])).get("c"),2);
+ assert.deepEqual(calls[0].order,["created_at","id"]);
 });
-test("empty feeds do not query the ledger; large feeds use bounded batches", async () => {
-  const calls = [];
-  const client = clientFor(
-    (ids) => ({
-      data: ids.map((id) => ({ submission_id: id, slot: 1 })),
-      error: null,
-    }),
-    calls,
-  );
-  assert.equal((await publicationSlots(client, [])).size, 0);
-  assert.deepEqual(calls, []);
-  const ids = Array.from({ length: 205 }, (_, i) => String(i));
-  assert.equal((await publicationSlots(client, ids)).size, 205);
-  assert.deepEqual(
-    calls.map((c) => c.length),
-    [100, 100, 5],
-  );
-  assert.deepEqual(calls.flat(), ids);
+test("numbering is scoped by contributor and year, with no query for an empty feed",async()=>{
+ const calls=[];
+ const client=clientFor(c=>({data:[{id:c.contributor_id+c.from.slice(0,4)}],error:null}),calls);
+ assert.equal((await publicationSlots(client,[])).size,0);assert.equal(calls.length,0);
+ const result=await publicationSlots(client,[photo("alice2026"),photo("alice2025","2025"),photo("bob2026","2026","bob")]);
+ assert.deepEqual([...result.values()],[1,1,1]);assert.equal(calls.length,3);
 });
-test("failed, missing, out-of-scope or invalid publication numbers are never invented", async () => {
-  for (const result of [
-    { data: null, error: { message: "failed" } },
-    { data: [], error: null },
-    { data: [{ submission_id: "other", slot: 1 }], error: null },
-    ...[-1, 0, 11, 1.5, null].map((slot) => ({
-      data: [{ submission_id: "visible", slot }],
-      error: null,
-    })),
-  ]) {
-    await assert.rejects(() =>
-      publicationSlots(
-        clientFor(() => result),
-        ["visible"],
-      ),
-    );
-  }
+test("failed, missing or over-limit results never invent a number",async()=>{
+ for(const rows of [{data:null,error:{}},{data:[],error:null},{data:Array.from({length:11},(_,i)=>({id:String(i)})),error:null}])
+  await assert.rejects(()=>publicationSlots(clientFor(rows),[photo("a")]));
 });

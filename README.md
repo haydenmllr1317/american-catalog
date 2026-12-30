@@ -1,6 +1,6 @@
 # AMERICAN CATALOG
 
-A members-only photographic journal with invited contributors and ten permanent publication slots per contributor, per selected calendar year. An independent Next.js/TypeScript app, plain CSS, and Supabase backend. It uses the same Auth project as OTW by the owner's decision, with separate Catalog data and permissions. See [ARCHITECTURE.md](ARCHITECTURE.md).
+A members-only photographic journal with invited contributors and ten currently published photographs per contributor, per selected calendar year. An independent Next.js/TypeScript app, plain CSS, and Supabase backend. It uses the same Auth project as OTW by the owner's decision, with separate Catalog data and permissions. See [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## Local development
 
@@ -58,7 +58,7 @@ corepack pnpm cleanup
 
 Run cleanup periodically to remove abandoned uploads if no publication activity triggers a sweep. There is no paid cron job. Private staging originals are not a permanent original-photo archive; contributors should retain their own originals.
 
-Back up Catalog database records **including the permanent publication ledger**, plus the actual processed Storage objects, outside Git. Preserve UUID paths and Auth identity mapping during restore. A database export contains paths, not image bytes. Restoring only the visible feed would lose the historical quota record. Standard image formats, date-only fields, plain descriptions, and versioned SQL keep the content portable.
+Back up Catalog database records **including the occupied-slot publication ledger**, plus the actual processed Storage objects, outside Git. Preserve UUID paths and Auth identity mapping during restore. A database export contains paths, not image bytes. Restoring only the visible feed would lose the slot numbering. Standard image formats, date-only fields, plain descriptions, and versioned SQL keep the content portable.
 
 ## Free-tier constraints
 
@@ -99,13 +99,11 @@ Verified, active administrators can right-click anywhere to open **Invite someon
 
 ## Visual identity
 
-The masthead and month headings use Space Grotesk; captions and navigation use IBM Plex Sans. Both are loaded through next/font/google and self-hosted with the app. Arial and generic sans-serif are fallbacks. The left-aligned stacked masthead scales up to 72px; Submit and the filter are 16px. Month headings, photo dates, publication numbers, contributor names, descriptions, navigation and forms align to the photograph’s left edge within the centered reading column. Captions sit close to the photographs in subdued monochrome text.
+The masthead and month headings use Space Grotesk; captions and navigation use IBM Plex Sans. Both are loaded through next/font/google and self-hosted with the app. Arial and generic sans-serif are fallbacks. The left-aligned stacked masthead scales up to 104px; Submit and the filter are 16px. Month headings, photo dates, publication numbers, contributor names, descriptions, navigation and forms align to the photograph’s left edge within the centered reading column. Captions sit close to the photographs in subdued monochrome text.
 
 The active masthead stacks AMERICAN, a 6:1 atomic landscape, and CATALOG at the feed’s left edge. Both words use identical 700-weight Space Grotesk with -0.075em tracking. An 80-by-12 fixed lattice changes opacity smoothly to depict sky, distant mountains, and foreground mountains. The reserved landscape slot matches the width of AMERICAN; the text never animates. Animation pauses offscreen and in hidden tabs, displays a static initial landscape for reduced motion, and cleans up on unmount. No animation dependency is used.
 
-Publication labels use the existing permanent annual ledger slot, not feed position or a count of surviving photos. After the verified member's RLS-protected feed query, the server reads only submission_id and slot for those visible IDs in bounded batches. The private ledger's permissions, quota allocation, and deletion behavior are unchanged; no migration is required.
-
-Photo credits read “date · username, annual publication number”, for example “December 29, 2026 · Hayden, 3”. The abbreviated number still comes from the permanent annual publication ledger.
+Photo credits read “date · username, photograph number”, for example “December 29, 2026 · Hayden, 2”. Display numbers count only surviving photos for the contributor and photograph year, ordered by submission time; they are separate from reusable quota slots. The member’s RLS-protected client reads each complete contributor/year so filtering and pagination do not restart the numbers.
 
 Descriptions are limited to 30 characters on new submissions and edits. Apply `supabase/migrations/202612290003_thirty_character_descriptions.sql` in the shared project SQL Editor to enforce this on direct database writes too. The NOT VALID constraint preserves older descriptions without truncation; editing an older entry requires shortening its description before saving.
 
@@ -116,3 +114,15 @@ Local development navigation redirects localhost/127.0.0.1 aliases to the hostna
 The previous centered Living Topography masthead is saved on `saved-living-topography` (commit `fc70dfe`), with its source retained. The new stacked version is on `stacked-landscape-masthead`. The flag component also remains available as a saved option. The title-only trial is saved at commit `e7cd501`; the preceding flag rendition remains on `saved-atomic-rendition` (commit `50f9e23`).
 
 The previous centered feed layout is saved on `saved-centered-layout` (commit `a7c3f74`); the left-aligned rendition is on `left-aligned-catalog`. Masthead words explicitly remain unbroken, with a block grid anchored to the feed’s left edge.
+
+On the signed-in feed, Submit and the contributor filter form a compact right-aligned pair beside AMERICAN, with a 0.5rem gap; on narrow screens they wrap below. Other pages retain their existing navigation.
+
+The enlarged masthead uses 16vw type capped at 104px; the landscape evolves at three times the original speed, retaining static reduced-motion behavior.
+
+The current wordmark reads An American Catalog, with a small AN above AMERICAN. Signed-in and signed-out mastheads share the same explicit responsive 104px maximum sizing and cannot flex-shrink.
+
+Masthead typography is scoped in masthead.module.css for identical signed-in and signed-out rendering. AN occupies its own grid row. The landscape uses 45% distant-mountain opacity, 100% foreground opacity, and slightly larger atoms for clearer motion.
+
+Apply `supabase/migrations/202612300001_reusable_publication_slots.sql` in the shared Supabase SQL Editor to enable reusable annual slots. It also restores slots for previously deleted photos. Surviving photos keep their numbers; new photos reuse the lowest free number. The limit is ten currently published photos per contributor and photograph year. Captions (date, contributor and description) are centered beneath each photo.
+
+Displayed photograph numbers are consecutive ordinals among currently published photos for each contributor and photograph year, ordered by submission time with ID as tie-breaker. They are independent of reusable database quota slots and feed pagination; deletion closes numbering gaps.

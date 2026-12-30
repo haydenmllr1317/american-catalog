@@ -1,31 +1,35 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-// Call only with IDs already returned by the member's RLS-protected feed query.
-// Read the immutable publication number, not the position in a filtered feed.
+type VisiblePhoto = { id: string; contributor_id: string; photo_date: string };
+// Display ordinals are separate from reusable quota slots. Query the member's
+// RLS-protected view of each complete contributor/year, independent of pagination.
 export async function publicationSlots(
   client: Pick<SupabaseClient, "from">,
-  authorizedIds: string[],
+  entries: VisiblePhoto[],
 ) {
-  const slots = new Map<string, number>();
-  for (let offset = 0; offset < authorizedIds.length; offset += 100) {
-    const batch = authorizedIds.slice(offset, offset + 100);
-    const { data, error } = await client
-      .from("catalog_publications")
-      .select("submission_id,slot")
-      .in("submission_id", batch);
-    if (error) throw new Error("Could not load publication numbers");
-    for (const row of data ?? []) {
-      if (
-        !batch.includes(row.submission_id) ||
-        !Number.isInteger(row.slot) ||
-        row.slot < 1 ||
-        row.slot > 10
-      )
-        throw new Error("Invalid publication number");
-      slots.set(row.submission_id, row.slot);
-    }
-    if (batch.some((id) => !slots.has(id)))
-      throw new Error("Missing publication number");
+  const numbers = new Map<string, number>();
+  const groups = new Map<string, VisiblePhoto[]>();
+  for (const entry of entries) {
+    const key = `${entry.contributor_id}:${entry.photo_date.slice(0, 4)}`;
+    groups.set(key, [...(groups.get(key) ?? []), entry]);
   }
-  return slots;
+  for (const group of groups.values()) {
+    const first = group[0], year = first.photo_date.slice(0, 4);
+    const { data, error } = await client.from("catalog_submissions")
+      .select("id")
+      .eq("contributor_id", first.contributor_id)
+      .gte("photo_date", `${year}-01-01`)
+      .lte("photo_date", `${year}-12-31`)
+      .order("created_at", { ascending: true })
+      .order("id", { ascending: true })
+      .limit(11);
+    if (error || !data || data.length > 10 || new Set(data.map(row => row.id)).size !== data.length)
+      throw new Error("Could not load photograph numbers");
+    for (const entry of group) {
+      const index = data.findIndex(row => row.id === entry.id);
+      if (index < 0) throw new Error("Missing photograph number");
+      numbers.set(entry.id, index + 1);
+    }
+  }
+  return numbers;
 }
