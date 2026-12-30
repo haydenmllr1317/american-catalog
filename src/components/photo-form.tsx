@@ -2,8 +2,7 @@
 /* eslint-disable @next/next/no-img-element -- Local object URL previews. */
 import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { createBrowserClient } from "@supabase/ssr";
-import { publicUrl, publicKey } from "../lib/public-config";
+import { browserClient } from "../lib/browser-client";
 import { DESCRIPTION_LIMIT, photoDescription } from "../lib/validation";
 import type { Submission } from "../lib/types";
 export default function PhotoForm({
@@ -92,7 +91,7 @@ export default function PhotoForm({
           type: file.type,
           size: file.size,
         });
-        const client = createBrowserClient(publicUrl, publicKey);
+        const client = browserClient();
         setMessage("Uploading photograph…");
         const { error } = await client.storage
           .from("catalog-pending-images")

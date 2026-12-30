@@ -16,7 +16,7 @@ test("remaining photos have consecutive numbers independent of feed order and pa
  const numbers=await publicationSlots(client,[photo("c"),photo("a")]);
  assert.equal(numbers.get("a"),1);assert.equal(numbers.get("c"),2);
  assert.equal((await publicationSlots(client,[photo("c")])).get("c"),2);
- assert.deepEqual(calls[0].order,["created_at","id"]);
+ assert.deepEqual(calls[0].order,["photo_date","created_at","id"]);
 });
 test("numbering is scoped by contributor and year, with no query for an empty feed",async()=>{
  const calls=[];
@@ -28,4 +28,15 @@ test("numbering is scoped by contributor and year, with no query for an empty fe
 test("failed, missing or over-limit results never invent a number",async()=>{
  for(const rows of [{data:null,error:{}},{data:[],error:null},{data:Array.from({length:11},(_,i)=>({id:String(i)})),error:null}])
   await assert.rejects(()=>publicationSlots(clientFor(rows),[photo("a")]));
+});
+
+test("backdated photos become number one and later photos shift across pages",async()=>{
+ let rows=[{id:"later"},{id:"latest"}];
+ const calls=[];
+ const client=clientFor(()=>({data:rows,error:null}),calls);
+ assert.equal((await publicationSlots(client,[photo("later")])).get("later"),1);
+ rows=[{id:"backdated"},...rows];
+ const numbers=await publicationSlots(client,[photo("latest"),photo("backdated"),photo("later")]);
+ assert.equal(numbers.get("backdated"),1);assert.equal(numbers.get("later"),2);assert.equal(numbers.get("latest"),3);
+ assert.deepEqual(calls[1].order,["photo_date","created_at","id"]);
 });

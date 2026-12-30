@@ -20,6 +20,7 @@ export async function publicationSlots(
       .eq("contributor_id", first.contributor_id)
       .gte("photo_date", `${year}-01-01`)
       .lte("photo_date", `${year}-12-31`)
+      .order("photo_date", { ascending: true })
       .order("created_at", { ascending: true })
       .order("id", { ascending: true })
       .limit(11);
