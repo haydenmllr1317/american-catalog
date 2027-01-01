@@ -44,7 +44,7 @@ Then sign in at Catalog using that same email and acknowledge the Catalog rules.
 
 For a new Auth account, omit `--no-email` to send an invitation. The Admin page grants Catalog access to both existing shared Auth users and new users. Existing users receive a sign-in email rather than a duplicate-registration attempt. Catalog membership and username are independent of OTW; inviting or revoking someone in one app does not automatically change the other. A shared Auth account deletion, email change, or project-wide Auth action affects both apps. Do not delete Auth users as an application-level revocation mechanism.
 
-Contributors can edit descriptions, replace images, or correct dates within the same calendar year without another slot. Deletion does not refund a slot. Admins can view annual publication counts and remove any photograph, but the ordinary moderation interface does not rewrite quotas or move publication years.
+Contributors can edit descriptions, replace images, or correct dates within the same calendar year without another slot. Only the photograph's contributor may delete it, including when the viewer is an administrator. Deletion restores the contributor's slot for that photograph year. Administrators retain invitation and cleanup access.
 
 ## Images, cleanup and portability
 
@@ -91,7 +91,7 @@ Signed-out visitors see only the AMERICAN CATALOG masthead, linked to sign-in. A
 
 ## Entry controls
 
-Owners can right-click an entry (or press and hold on touchscreens) to open Edit and Delete. Administrators can delete other contributors’ entries. Keyboard users can focus an entry and press Shift+F10; Escape closes the menu. Deletion still requires confirmation. The contributor filter is a native select styled as small, underlined text. Admin is available at `/admin`.
+Owners can right-click an entry (or press and hold on touchscreens) to open Edit and Delete. Administrators can delete only their own photographs. Keyboard users can focus an entry and press Shift+F10; Escape closes the menu. Deletion still requires confirmation. The contributor filter is a native select styled as small, underlined text. Admin is available at `/admin`.
 
 Catalog usernames use 1–32 letters (A–Z, case-insensitively unique). Apply `supabase/migrations/202612290001_letters_only_usernames.sql` after the two earlier migrations to enforce this in Postgres as well as the onboarding form/API. Existing non-letter usernames must be resolved before applying it; the migration does not rename members.
 
@@ -128,3 +128,5 @@ Apply `supabase/migrations/202612300001_reusable_publication_slots.sql` in the s
 Displayed photograph numbers are consecutive ordinals among currently published photos for each contributor and photograph year, ordered by photograph date, then submission time with ID as tie-breaker. They are independent of reusable database quota slots and feed pagination; deletion closes numbering gaps.
 
 Browser session refresh now runs on every page, including feeds. Confirmation and upload pages share the same persistent browser client, with URL-token handling reserved for the explicit confirmation page. Already signed-in members visiting /sign-in go straight to /submit; no new email is requested. Existing server-side user verification, cookie refresh, and database membership checks remain in force. Local SDK tests cover persistent cookie options, restoring a session in a new client, and refreshing an expired access token. Private browsing, deleted cookies, revoked sessions, and mail-app embedded browsers can still require a new sign-in; this does not establish a new Supabase session lifetime policy.
+
+Apply `supabase/migrations/202701010001_owner_only_photo_deletion.sql` in the shared Supabase SQL Editor. It replaces the administrator deletion exception with contributor-only deletion and a restrictive ownership policy. The API and context menu enforce the same rule. Service-role/database-operator access remains privileged; it is never exposed to signed-in app administrators. The migration is safe to rerun and does not delete photographs or alter quota records.

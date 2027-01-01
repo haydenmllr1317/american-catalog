@@ -68,6 +68,7 @@ before(async () => {
     ),
   );
   await db.exec(await readFile(new URL("../supabase/migrations/202612300001_reusable_publication_slots.sql", import.meta.url), "utf8"));
+  await db.exec(await readFile(new URL("../supabase/migrations/202701010001_owner_only_photo_deletion.sql", import.meta.url), "utf8"));
   for (const [name, id] of Object.entries(ids)) {
     await db.query(
       "insert into auth.users(id,email,email_confirmed_at) values($1,$2,$3)",
@@ -353,7 +354,7 @@ test("month counts filter before grouping and exclude empty months", async () =>
     ["2025-03", "2024-01", "2023-12"],
   );
 });
-test("storage denies direct uploads; revocation blocks existing sessions and admins can moderate", async () => {
+test("storage denies direct uploads; admins cannot delete other photos and revocation blocks existing sessions", async () => {
   for (const bucket of ["catalog-pending-images", "catalog-photographs"])
     await denied(() =>
       as(
@@ -366,12 +367,14 @@ test("storage denies direct uploads; revocation blocks existing sessions and adm
   const {
     rows: [entry],
   } = await publish(ids.alice, "2021-01-01");
-  await as(
+  const blocked = await as(
     "authenticated",
     ids.admin,
-    "delete from public.catalog_submissions where id=$1",
+    "delete from public.catalog_submissions where id=$1 returning id",
     [entry.id],
   );
+  assert.equal(blocked.rows.length, 0);
+  assert.equal((await db.query("select id from public.catalog_submissions where id=$1", [entry.id])).rows.length, 1);
   await as(
     "authenticated",
     ids.admin,
@@ -561,13 +564,13 @@ test("30-character descriptions preserve history and enforce the tightened bound
   ]);
 });
 
-test("admin deletion restores the owner's allowance and a rolled-back deletion does not", async () => {
+test("owner deletion restores the allowance and a rolled-back deletion does not", async () => {
   const entry = (await publish(ids.bob, "2015-01-01")).rows[0];
   await db.exec("begin");
-  await as("authenticated", ids.admin, "delete from public.catalog_submissions where id=$1", [entry.id]);
+  await as("authenticated", ids.bob, "delete from public.catalog_submissions where id=$1", [entry.id]);
   await db.exec("rollback");
   assert.equal((await as("authenticated", ids.bob, "select public.catalog_my_allowance(2015) remaining")).rows[0].remaining, 9);
-  await as("authenticated", ids.admin, "delete from public.catalog_submissions where id=$1", [entry.id]);
+  await as("authenticated", ids.bob, "delete from public.catalog_submissions where id=$1", [entry.id]);
   assert.equal((await as("authenticated", ids.bob, "select public.catalog_my_allowance(2015) remaining")).rows[0].remaining, 10);
 });
 test("migration removes historical deleted-photo slots without renumbering surviving photos", async () => {
@@ -576,4 +579,33 @@ test("migration removes historical deleted-photo slots without renumbering survi
   await db.exec(await readFile(new URL("../supabase/migrations/202612300001_reusable_publication_slots.sql", import.meta.url), "utf8"));
   assert.equal((await as("authenticated", ids.bob, "select public.catalog_my_allowance(2014) remaining")).rows[0].remaining, 9);
   assert.equal((await db.query("select slot from public.catalog_publications where submission_id=$1", [entry.id])).rows[0].slot, 1);
+});
+
+test("only the owner can delete; nonowners and admins cannot change the row, allowance or cleanup queue", async () => {
+  const entry = (await publish(ids.bob, "2013-01-01")).rows[0];
+  const queueBefore = (await db.query("select count(*)::int n from public.catalog_file_deletions")).rows[0].n;
+  for (const id of [ids.admin, ids.pending, ids.alice, ids.revoked, ids.unverified, ids.outsider]) {
+    const result = await as("authenticated", id, "delete from public.catalog_submissions where id=$1 returning id", [entry.id]);
+    assert.equal(result.rows.length, 0);
+  }
+  await denied(() => as("anon", null, "delete from public.catalog_submissions where id=$1", [entry.id]));
+  assert.equal((await db.query("select id from public.catalog_submissions where id=$1", [entry.id])).rows.length, 1);
+  assert.equal((await db.query("select count(*)::int n from public.catalog_file_deletions")).rows[0].n, queueBefore);
+  assert.equal((await as("authenticated", ids.bob, "select public.catalog_my_allowance(2013) remaining")).rows[0].remaining, 9);
+  const removed = await as("authenticated", ids.bob, "delete from public.catalog_submissions where id=$1 returning id", [entry.id]);
+  assert.equal(removed.rows.length, 1);
+  assert.equal((await as("authenticated", ids.bob, "select public.catalog_my_allowance(2013) remaining")).rows[0].remaining, 10);
+  assert.ok((await db.query("select count(*)::int n from public.catalog_file_deletions")).rows[0].n > queueBefore);
+});
+test("restrictive ownership holds even alongside an unrelated broad policy; admins can delete their own photos", async () => {
+  await db.exec("create policy temporary_broad_delete on public.catalog_submissions for delete to authenticated using (true)");
+  try {
+    const entry = (await publish(ids.bob, "2012-01-01")).rows[0];
+    const blocked = await as("authenticated", ids.admin, "delete from public.catalog_submissions where id=$1 returning id", [entry.id]);
+    assert.equal(blocked.rows.length, 0);
+    const own = (await publish(ids.admin, "2012-01-01")).rows[0];
+    const removed = await as("authenticated", ids.admin, "delete from public.catalog_submissions where id=$1 returning id", [own.id]);
+    assert.equal(removed.rows.length, 1);
+  } finally { await db.exec("drop policy temporary_broad_delete on public.catalog_submissions"); }
+  await db.exec(await readFile(new URL("../supabase/migrations/202701010001_owner_only_photo_deletion.sql", import.meta.url), "utf8"));
 });

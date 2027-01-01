@@ -147,10 +147,9 @@ export default async function Home({
             enabled={Boolean(
               actor?.verified &&
               actor.profile?.status === "active" &&
-              (entry.contributor_id === actor.id ||
-                actor.profile.role === "admin"),
+              entry.contributor_id === actor.id,
             )}
-            actions={
+            actions={entry.contributor_id === actor?.id ? (
               <div className="paper-controls">
                 {entry.contributor_id === actor?.id && (
                   <a href={`/submissions/${entry.id}/edit`}>Edit</a>
@@ -163,7 +162,7 @@ export default async function Home({
                   inline
                 />
               </div>
-            }
+            ) : null}
           >
             {i === 0 ||
             entries[i - 1].photo_date.slice(0, 7) !==

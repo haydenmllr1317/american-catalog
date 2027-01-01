@@ -6,3 +6,5 @@ The database enforces ten currently occupied publication slots per contributor a
 Run lint, type checking, tests, and build. Test authorization, annual quota boundaries, metadata removal, and month grouping. Distinguish local PostgreSQL/service tests from actual Supabase/Vercel verification. Do not claim external services work without testing them.
 
 Descriptions are limited to 30 characters in the form, API and new database writes after the short-descriptions migration. Never truncate historical descriptions automatically.
+
+Only a photograph's contributor may delete it. App administrators have no exception. Preserve this rule in the menu, API, and database policies; keep deletion's slot release and cleanup behavior.

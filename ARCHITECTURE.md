@@ -37,3 +37,6 @@ The tests apply the actual Catalog migration after a snapshot of OTW's schema in
 
 ## Privacy change
 The second migration removes anonymous SELECT grants and aggregate access and adds restrictive membership read policies. The storage bucket is private. The signed-out landing page contains only the linked title; authenticated members see Submit and use the title to return to the feed. OTW retains public reading. Previously downloaded public copies cannot be recalled. Apply both migrations in order on fresh installations.
+
+## Photograph deletion
+Only active, verified contributors may delete their own photographs. Administrators are subject to the same ownership requirement. Both a permissive owner policy and a restrictive owner policy enforce this for authenticated database callers, independently of the UI and API. Operator/service-role credentials retain their normal privileged scope and are never browser credentials. Deletion still queues image cleanup and releases the annual slot transactionally.
