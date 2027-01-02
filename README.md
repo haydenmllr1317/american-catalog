@@ -48,6 +48,8 @@ Contributors can edit descriptions, replace images, or correct dates within the 
 
 ## Images, cleanup and portability
 
+Choose **Crop** below a photograph when posting or editing. Drag a corner to resize the freeform frame, or drag inside to move it. Keyboard users can tab to the frame/corners and use arrow keys (Shift for larger steps). **Apply crop** previews the result; **Cancel** leaves the previous crop unchanged; **Reset crop** restores the image available when the form opened. Publish or Save changes commits it. Existing photos can be cropped without selecting a replacement or using another annual slot. After saving, re-upload your original to recover removed areas. Cropping requires a browser-readable image; export unsupported HEIC files as JPEG first.
+
 Originals upload privately and are decoded/processed server-side before publication. Metadata-free WebP variants remain private and are served through an authenticated, non-cacheable image route. JPEG, PNG and WebP are tested. HEIC/HEIF depends on available codecs; if conversion fails, export JPEG from Photos. See the architecture document for sizes, limits and orientation handling.
 
 Unused/replaced images are queued durably; failed deletions remain retryable. Use Admin → Clean up unused files, or run:

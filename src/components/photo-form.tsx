@@ -1,9 +1,9 @@
 "use client";
-/* eslint-disable @next/next/no-img-element -- Local object URL previews. */
 import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { browserClient } from "../lib/browser-client";
 import { DESCRIPTION_LIMIT, photoDescription } from "../lib/validation";
+import PhotoCropper from "./photo-cropper";
 import type { Submission } from "../lib/types";
 export default function PhotoForm({
   existing,
@@ -19,6 +19,9 @@ export default function PhotoForm({
     [description, setDescription] = useState(existing?.description ?? ""),
     [file, setFile] = useState<File | null>(null),
     [preview, setPreview] = useState(""),
+    [croppedFile, setCroppedFile] = useState<File | null>(null),
+    [cropping, setCropping] = useState(false),
+    [selection, setSelection] = useState(0),
     [remaining, setRemaining] = useState<number | null>(null),
     [pending, setPending] = useState(false),
     [confirming, setConfirming] = useState(false),
@@ -66,6 +69,7 @@ export default function PhotoForm({
   }
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (cropping || pending) return;
     setError("");
     try {
       photoDescription(description);
@@ -83,20 +87,21 @@ export default function PhotoForm({
     setMessage("Preparing photograph…");
     try {
       let uploadId: string | undefined;
-      if (file) {
-        if (file.size > maxBytes || !file.size)
+      const uploadFile = croppedFile ?? file;
+      if (uploadFile) {
+        if (uploadFile.size > maxBytes || !uploadFile.size)
           throw new Error("The image exceeds the upload limit.");
         const upload = await api("/api/uploads", {
-          name: file.name,
-          type: file.type,
-          size: file.size,
+          name: uploadFile.name,
+          type: uploadFile.type,
+          size: uploadFile.size,
         });
         const client = browserClient();
         setMessage("Uploading photograph…");
         const { error } = await client.storage
           .from("catalog-pending-images")
-          .uploadToSignedUrl(upload.path, upload.token, file, {
-            contentType: file.type || "application/octet-stream",
+          .uploadToSignedUrl(upload.path, upload.token, uploadFile, {
+            contentType: uploadFile.type || "application/octet-stream",
           });
         if (error)
           throw new Error("The image upload failed. Please try again.");
@@ -138,9 +143,21 @@ export default function PhotoForm({
         type="file"
         accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif"
         required={!existing}
-        disabled={pending}
+        disabled={pending || cropping}
         onChange={(e) => {
           const selected = e.target.files?.[0] ?? null;
+          setSelection((value) => value + 1);
+          setCroppedFile(null);
+          setCropping(false);
+          setError("");
+          if (selected && (!selected.size || selected.size > maxBytes)) {
+            setError("The image exceeds the upload limit.");
+            e.target.value = "";
+            setFile(null);
+            setPreview("");
+            changed();
+            return;
+          }
           setFile(selected);
           setPreview(selected ? URL.createObjectURL(selected) : "");
           changed();
@@ -152,14 +169,14 @@ export default function PhotoForm({
         decoding is supported. If a HEIC file cannot be decoded, export it as
         JPEG.
       </p>
-      {preview && (
-        <img
-          className="image-preview"
-          src={preview}
-          alt="Selected photograph preview"
-          onError={(e) => {
-            e.currentTarget.style.display = "none";
-          }}
+      {(preview || existing) && (
+        <PhotoCropper
+          key={`${preview || existing!.image_path}:${selection}`}
+          source={preview || `/media/${existing!.image_path}/2400`}
+          disabled={pending}
+          maxBytes={maxBytes}
+          onChange={(next) => { setCroppedFile(next); changed(); }}
+          onEditingChange={(editing) => { setCropping(editing); changed(); }}
         />
       )}
       <label htmlFor="photo-date" className="photo-field-label">Photograph Date</label>
@@ -213,7 +230,7 @@ export default function PhotoForm({
       <button
         type="submit"
         disabled={
-          pending || (!existing && (remaining === null || remaining === 0))
+          pending || cropping || (!existing && (remaining === null || remaining === 0))
         }
       >
         {pending
